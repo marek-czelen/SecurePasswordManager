@@ -235,6 +235,13 @@
     <string name="settings_sync_backup">Synchroniser la sauvegarde à l’ouverture</string>
     <string name="settings_sync_backup_desc">Fusionner les entrées plus récentes en conservant celles présentes uniquement sur l’appareil.</string>
     <string name="settings_sync_now">Créer une sauvegarde maintenant</string>
+    <string name="settings_sync_from_backup">Synchroniser depuis la sauvegarde</string>
+    <string name="progress_sync_details">Lecture des informations de la sauvegarde…</string>
+    <string name="backup_info_unknown">Indisponible</string>
+    <string name="backup_info_bytes">%1$d o</string>
+    <string name="confirm_sync_from_backup">Date de modification de la sauvegarde : %1$s\nTaille du fichier : %2$s\n\nLes entrées de la sauvegarde remplacent les entrées locales correspondantes, même si la sauvegarde est plus ancienne. Les entrées uniquement locales sont conservées et enregistrées dans la sauvegarde. Continuer ?</string>
+    <string name="action_sync_from_backup">Synchroniser</string>
+    <string name="msg_remote_sync_complete">Synchronisation avec la sauvegarde terminée.</string>
     <string name="settings_backup">Copie unique vers un autre emplacement</string>
     <string name="settings_import_backup">Importer une sauvegarde sur cet appareil</string>
     <string name="settings_import_backup_desc">Remplacer le coffre local par la copie chiffrée sélectionnée</string>

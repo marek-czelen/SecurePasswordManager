@@ -239,6 +239,13 @@
     <string name="settings_sync_backup">Sync backup on open</string>
     <string name="settings_sync_backup_desc">Merge newer backup entries while keeping local-only entries.</string>
     <string name="settings_sync_now">Create backup now</string>
+    <string name="settings_sync_from_backup">Sync from backup now</string>
+    <string name="progress_sync_details">Reading backup details…</string>
+    <string name="backup_info_unknown">Unavailable</string>
+    <string name="backup_info_bytes">%1$d B</string>
+    <string name="confirm_sync_from_backup">Backup modification date: %1$s\nFile size: %2$s\n\nBackup entries replace matching local entries, even if the backup is older. Local-only entries are kept and written to the backup. Continue?</string>
+    <string name="action_sync_from_backup">Sync</string>
+    <string name="msg_remote_sync_complete">Backup synchronization completed.</string>
     <string name="settings_backup">One-time copy to another location</string>
     <string name="settings_import_backup">Import backup on this device</string>
     <string name="settings_import_backup_desc">Replace the local vault with the selected encrypted copy</string>

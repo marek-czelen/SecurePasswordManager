@@ -1,7 +1,9 @@
 package com.cretorix.securepasswordmanager;
 
 import android.content.Context;
+import android.net.Uri;
 
+import androidx.core.content.FileProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
@@ -21,6 +23,7 @@ import org.junit.runner.RunWith;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.file.Files;
 import java.util.Arrays;
@@ -29,11 +32,77 @@ import java.util.UUID;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 @RunWith(AndroidJUnit4.class)
 public final class VaultV3RepositoryTest {
+    @Test
+    public void manualSyncRechecksConfirmedBackupAndIgnoresBaseline() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        String testId = UUID.randomUUID().toString();
+        String prefs = "vlt3-sync-prefs-" + testId;
+        VaultV3Repository repository = new VaultV3Repository(context,
+                new File(context.getCacheDir(), "vlt3-sync-test-" + testId), prefs);
+        File shared = new File(context.getCacheDir(), "shared");
+        assertTrue(shared.isDirectory() || shared.mkdirs());
+        File backup = new File(shared, "sync-test-" + testId + ".vlt3");
+        Uri uri = FileProvider.getUriForFile(context,
+                context.getPackageName() + ".fileprovider", backup);
+        char[] passphrase = "manual sync passphrase".toCharArray();
+        byte[] dek = null;
+        RecoveryQrPayload recovery = null;
+        try {
+            repository.create(passphrase);
+            recovery = repository.createRecoveryPayload();
+            VaultItem oldItem = new VaultItem("Shared", "user", "old", "", "", "", "", "",
+                    false);
+            VaultData original = new VaultData(Collections.singletonList(oldItem));
+            repository.updateWithTruePin(passphrase, original, Collections.emptyList());
+            VaultV3Repository.OpenResult opened =
+                    repository.openWithPassphraseAndQr(passphrase, recovery);
+            dek = opened.copyDek();
+            opened.clear();
+            repository.exportCopy(uri, dek);
+            assertTrue(context.getSharedPreferences(prefs, Context.MODE_PRIVATE).edit()
+                    .putString("remote_uri", uri.toString()).commit());
+            assertFalse(repository.syncRemoteIfNewer(dek, original).localChanged);
+
+            VaultItem changed = new VaultItem(oldItem.entryId, oldItem.title, oldItem.username,
+                    "new", oldItem.url, oldItem.notes, oldItem.tags, oldItem.folder,
+                    oldItem.totpSecret, oldItem.favorite, VaultItem.TYPE_LOGIN,
+                    null, null, "", 0);
+            VaultItem localOnly = new VaultItem("Local", "user", "local", "", "", "", "", "",
+                    false);
+            VaultData local = new VaultData(Arrays.asList(changed, localOnly));
+            repository.updateWithTruePin(passphrase, local, Collections.emptyList());
+            VaultV3Repository.RemoteBackupInfo info = repository.remoteBackupInfo(dek);
+            assertEquals(Long.valueOf(backup.length()), info.size);
+            assertNull(info.lastModified);
+            VaultV3Repository.RemoteSyncResult merged = repository.forceSyncRemote(dek, local, info);
+            assertTrue(merged.localChanged);
+            assertNull(merged.remoteWriteFailure);
+            assertEquals("old", merged.data.items.get(0).password);
+            assertEquals(localOnly.entryId, merged.data.items.get(1).entryId);
+
+            VaultV3Repository.RemoteBackupInfo stale = repository.remoteBackupInfo(dek);
+            repository.updateWithTruePin(passphrase, local, Collections.emptyList());
+            repository.exportCopy(uri, dek);
+            byte[] key = dek;
+            assertThrows(IOException.class, () -> repository.forceSyncRemote(key, local, stale));
+        } finally {
+            repository.deleteLocalVault();
+            Files.deleteIfExists(backup.toPath());
+            Arrays.fill(passphrase, '\0');
+            Crypto.wipe(dek);
+            if (recovery != null) {
+                Crypto.wipe(recovery.qrSecret);
+            }
+        }
+    }
+
     @Test
     public void textUpdatePreservesMediaAndBackupRestoresCompleteVault() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();

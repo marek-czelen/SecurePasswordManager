@@ -697,6 +697,57 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/rowSyncFromBackup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="68dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:background="?attr/selectableItemBackground"
+            android:paddingStart="14dp"
+            android:paddingEnd="16dp"
+            android:paddingVertical="10dp"
+            android:clickable="true"
+            android:focusable="true">
+            <FrameLayout
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_menu_icon"
+                android:importantForAccessibility="no">
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_sync"
+                    app:tint="?attr/colorPrimary"
+                    android:contentDescription="@null" />
+            </FrameLayout>
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="8dp"
+                android:orientation="vertical">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/settings_sync_from_backup"
+                    android:textAppearance="?attr/textAppearanceTitleSmall"
+                    android:textSize="15sp"
+                    android:textColor="?attr/colorOnSurface" />
+            </LinearLayout>
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:alpha="0.7"
+                android:src="@drawable/ic_chevron_right"
+                app:tint="?attr/colorOnSurfaceVariant"
+                android:importantForAccessibility="no"
+                android:contentDescription="@null" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/rowSyncNow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

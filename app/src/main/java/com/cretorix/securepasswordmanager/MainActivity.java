@@ -100,6 +100,7 @@ import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Date;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
@@ -2514,6 +2515,9 @@ public final class MainActivity extends AppCompatActivity {
             case SettingsActivity.ACTION_SYNC_NOW:
                 syncNow();
                 break;
+            case SettingsActivity.ACTION_SYNC_FROM_BACKUP:
+                confirmSyncFromBackup();
+                break;
             case SettingsActivity.ACTION_UNLINK_REMOTE:
                 repository.unlinkRemote();
                 AppSettings.setSyncBackupOnOpen(this, false);
@@ -3564,6 +3568,84 @@ public final class MainActivity extends AppCompatActivity {
             return;
         }
         remoteSyncStarted = true;
+        syncFromBackup(null);
+    }
+
+    private void confirmSyncFromBackup() {
+        if (sessionRecoveredPrevious) {
+            toast(R.string.err_recovered_read_only);
+            return;
+        }
+        if (!unlocked || sessionDek == null || !repository.hasRemote()) {
+            showBackupError(getString(R.string.err_sync), getString(R.string.err_unlock));
+            return;
+        }
+        byte[] key = sessionDek.clone();
+        remoteSyncInProgress = true;
+        awaitingResult = true;
+        inactivityHandler.removeCallbacks(lockRunnable);
+        showProgressDialog(R.string.progress_sync_title, R.string.progress_sync_details);
+        try {
+            ioExecutor.execute(() -> {
+                try {
+                    VaultV3Repository.RemoteBackupInfo info = repository.remoteBackupInfo(key);
+                    runOnUiThread(() -> {
+                        hideProgressDialog();
+                        remoteSyncInProgress = false;
+                        awaitingResult = false;
+                        scheduleAutoLock();
+                        if (!unlocked || sessionDek == null || isFinishing() || isDestroyed()) {
+                            return;
+                        }
+                        String date = info.lastModified == null
+                                ? getString(R.string.backup_info_unknown)
+                                : android.text.format.DateFormat.getDateFormat(this)
+                                        .format(new Date(info.lastModified)) + " "
+                                        + android.text.format.DateFormat.getTimeFormat(this)
+                                        .format(new Date(info.lastModified));
+                        String size = info.size == null
+                                ? getString(R.string.backup_info_unknown)
+                                : getString(R.string.backup_info_bytes, info.size);
+                        new MaterialAlertDialogBuilder(this)
+                                .setTitle(R.string.settings_sync_from_backup)
+                                .setMessage(getString(R.string.confirm_sync_from_backup, date, size))
+                                .setNegativeButton(R.string.action_cancel, null)
+                                .setPositiveButton(R.string.action_sync_from_backup,
+                                        (dialog, which) -> syncFromBackup(info))
+                                .show();
+                    });
+                } catch (IOException | GeneralSecurityException | IllegalArgumentException
+                         | SecurityException exception) {
+                    Log.e(RECOVERY_LOG, "backup details could not be read", exception);
+                    runOnUiThread(() -> {
+                        hideProgressDialog();
+                        remoteSyncInProgress = false;
+                        awaitingResult = false;
+                        scheduleAutoLock();
+                        if (!isFinishing() && !isDestroyed()) {
+                            showBackupError(getString(R.string.err_sync), exception.getMessage());
+                        }
+                    });
+                } finally {
+                    Crypto.wipe(key);
+                }
+            });
+        } catch (java.util.concurrent.RejectedExecutionException exception) {
+            Crypto.wipe(key);
+            hideProgressDialog();
+            remoteSyncInProgress = false;
+            awaitingResult = false;
+            scheduleAutoLock();
+            Log.e(RECOVERY_LOG, "backup details could not be scheduled", exception);
+            showBackupError(getString(R.string.err_sync), exception.getMessage());
+        }
+    }
+
+    private void syncFromBackup(VaultV3Repository.RemoteBackupInfo confirmed) {
+        if (!unlocked || sessionDek == null || sessionRecoveredPrevious) {
+            toast(sessionRecoveredPrevious ? R.string.err_recovered_read_only : R.string.err_unlock);
+            return;
+        }
         remoteSyncInProgress = true;
         inactivityHandler.removeCallbacks(lockRunnable);
         byte[] key = sessionDek.clone();
@@ -3574,7 +3656,8 @@ public final class MainActivity extends AppCompatActivity {
             ioExecutor.execute(() -> {
                 try {
                     VaultV3Repository.RemoteSyncResult result =
-                            repository.syncRemoteIfNewer(key, snapshot);
+                            confirmed == null ? repository.syncRemoteIfNewer(key, snapshot)
+                                    : repository.forceSyncRemote(key, snapshot, confirmed);
                     runOnUiThread(() -> {
                         hideProgressDialog();
                         remoteSyncInProgress = false;
@@ -3589,6 +3672,8 @@ public final class MainActivity extends AppCompatActivity {
                         if (result.remoteWriteFailure != null) {
                             showBackupError(getString(R.string.err_sync),
                                     result.remoteWriteFailure.getMessage());
+                        } else if (confirmed != null) {
+                            toast(R.string.msg_remote_sync_complete);
                         } else if (result.localChanged) {
                             toast(R.string.msg_remote_sync_merged);
                         }

@@ -23,7 +23,7 @@ feature tiers. Every implemented feature is available without payment.
 | Named JPG image entries in the common list | Implemented | Yes, within VLT3 limits |
 | Multi-page JPG document scans | Implemented | Yes; technical limits of 20 pages, 10 MiB per page and 60 MiB per document |
 | Manual encrypted export/import | Implemented | Yes |
-| User-selected automatic encrypted backup and on-open synchronization | Implemented | Refreshes after successful saves; sync merges newer entries and retains local-only entries |
+| User-selected automatic encrypted backup and synchronization | Implemented | Refreshes after successful saves; on-open sync and confirmed manual sync merge backup entries and retain local-only entries |
 | Recovery QR and passphrase QR printing/sharing | Implemented | Yes |
 | OCR review/crop flow | Implemented as optional code path | Yes |
 | Polish/English/German/French UI | Implemented | Yes |

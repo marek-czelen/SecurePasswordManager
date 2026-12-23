@@ -3,7 +3,10 @@ package com.cretorix.securepasswordmanager.repository;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.Intent;
+import android.database.Cursor;
 import android.net.Uri;
+import android.provider.DocumentsContract;
+import android.provider.OpenableColumns;
 import com.cretorix.securepasswordmanager.crypto.Crypto;
 import com.cretorix.securepasswordmanager.crypto.KdfParameters;
 import com.cretorix.securepasswordmanager.crypto.PassphraseQrPayload;
@@ -66,6 +69,20 @@ public final class VaultV3Repository {
             this.data = data;
             this.localChanged = localChanged;
             this.remoteWriteFailure = remoteWriteFailure;
+        }
+    }
+
+    public static final class RemoteBackupInfo {
+        public final Long lastModified;
+        public final Long size;
+        private final String uri;
+        private final String fingerprint;
+
+        private RemoteBackupInfo(Long lastModified, Long size, String uri, String fingerprint) {
+            this.lastModified = lastModified;
+            this.size = size;
+            this.uri = uri;
+            this.fingerprint = fingerprint;
         }
     }
 
@@ -581,22 +598,90 @@ public final class VaultV3Repository {
 
     public synchronized RemoteSyncResult syncRemoteIfNewer(byte[] dek, VaultData localData)
             throws IOException, GeneralSecurityException {
+        return syncRemote(dek, localData, null);
+    }
+
+    public synchronized RemoteBackupInfo remoteBackupInfo(byte[] dek)
+            throws IOException, GeneralSecurityException {
+        String remoteValue = state.getString(PREF_REMOTE_URI, null);
+        if (remoteValue == null) {
+            throw new IOException("Automatic backup location is not configured");
+        }
+        Uri uri = Uri.parse(remoteValue);
+        Long[] before = remoteMetadata(uri);
+        String fingerprint = remoteBackupFingerprint(uri, dek, headerStore.read().vaultId);
+        Long[] after = remoteMetadata(uri);
+        if (!Objects.equals(before[0], after[0]) || !Objects.equals(before[1], after[1])) {
+            throw new IOException("Automatic backup changed while reading its details");
+        }
+        return new RemoteBackupInfo(after[0], after[1], remoteValue, fingerprint);
+    }
+
+    private Long[] remoteMetadata(Uri uri) throws IOException {
+        String[] projection = DocumentsContract.isDocumentUri(context, uri)
+                ? new String[]{DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+                        DocumentsContract.Document.COLUMN_SIZE}
+                : null;
+        try (Cursor cursor = context.getContentResolver().query(uri, projection, null, null, null)) {
+            if (cursor == null || !cursor.moveToFirst()) {
+                throw new IOException("Automatic backup details are unavailable");
+            }
+            int modifiedColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED);
+            int sizeColumn = cursor.getColumnIndex(OpenableColumns.SIZE);
+            Long modified = modifiedColumn < 0 || cursor.isNull(modifiedColumn)
+                    ? null : cursor.getLong(modifiedColumn);
+            Long size = sizeColumn < 0 || cursor.isNull(sizeColumn)
+                    ? null : cursor.getLong(sizeColumn);
+            return new Long[]{modified != null && modified > 0 ? modified : null,
+                    size != null && size >= 0 ? size : null};
+        } catch (SecurityException | IllegalArgumentException exception) {
+            throw new IOException("Could not read automatic backup details", exception);
+        }
+    }
+
+    public synchronized RemoteSyncResult forceSyncRemote(byte[] dek, VaultData localData,
+                                                           RemoteBackupInfo confirmed)
+            throws IOException, GeneralSecurityException {
+        if (confirmed == null) {
+            throw new IllegalArgumentException("Confirmed backup details are required");
+        }
+        return syncRemote(dek, localData, confirmed);
+    }
+
+    private RemoteSyncResult syncRemote(byte[] dek, VaultData localData, RemoteBackupInfo confirmed)
+            throws IOException, GeneralSecurityException {
         if (dek == null || dek.length != Crypto.KEY_SIZE || localData == null) {
             throw new IllegalArgumentException("Invalid remote synchronization input");
         }
         String remoteValue = state.getString(PREF_REMOTE_URI, null);
         if (remoteValue == null) {
+            if (confirmed != null) {
+                throw new IOException("Automatic backup location is no longer configured");
+            }
             return new RemoteSyncResult(localData, false, null);
         }
+        if (confirmed != null && !confirmed.uri.equals(remoteValue)) {
+            throw new IOException("Automatic backup location changed after confirmation");
+        }
         Uri uri = Uri.parse(remoteValue);
+        if (confirmed != null) {
+            Long[] metadata = remoteMetadata(uri);
+            if (!Objects.equals(confirmed.lastModified, metadata[0])
+                    || !Objects.equals(confirmed.size, metadata[1])) {
+                throw new IOException("Automatic backup details changed after confirmation");
+            }
+        }
         VaultHeaderV3 localHeader = headerStore.read();
         String remoteFingerprint = remoteBackupFingerprint(uri, dek, localHeader.vaultId);
+        if (confirmed != null && !confirmed.fingerprint.equals(remoteFingerprint)) {
+            throw new IOException("Automatic backup changed after confirmation");
+        }
         String baseline = state.getString(PREF_REMOTE_SYNC_BASELINE, null);
-        if (baseline == null) {
+        if (confirmed == null && baseline == null) {
             baseline = localBackupFingerprint(localHeader, dek);
             storeRemoteSyncBaseline(baseline);
         }
-        if (remoteFingerprint.equals(baseline)) {
+        if (confirmed == null && remoteFingerprint.equals(baseline)) {
             return new RemoteSyncResult(localData, false, null);
         }
 

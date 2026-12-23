@@ -235,6 +235,13 @@
     <string name="settings_sync_backup">Backup beim Öffnen synchronisieren</string>
     <string name="settings_sync_backup_desc">Neuere Sicherungseinträge zusammenführen und nur lokale Einträge behalten.</string>
     <string name="settings_sync_now">Backup jetzt erstellen</string>
+    <string name="settings_sync_from_backup">Jetzt mit Backup synchronisieren</string>
+    <string name="progress_sync_details">Backup-Details werden gelesen…</string>
+    <string name="backup_info_unknown">Nicht verfügbar</string>
+    <string name="backup_info_bytes">%1$d B</string>
+    <string name="confirm_sync_from_backup">Änderungsdatum des Backups: %1$s\nDateigröße: %2$s\n\nBackup-Einträge ersetzen entsprechende lokale Einträge, auch wenn das Backup älter ist. Nur lokal vorhandene Einträge bleiben erhalten und werden im Backup gespeichert. Fortfahren?</string>
+    <string name="action_sync_from_backup">Synchronisieren</string>
+    <string name="msg_remote_sync_complete">Synchronisierung mit dem Backup abgeschlossen.</string>
     <string name="settings_backup">Einmalige Kopie an einen anderen Ort</string>
     <string name="settings_import_backup">Backup auf diesem Gerät importieren</string>
     <string name="settings_import_backup_desc">Den lokalen Tresor durch die verschlüsselte Kopie ersetzen</string>

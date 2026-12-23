@@ -30,6 +30,7 @@ public final class SettingsActivity extends AppCompatActivity {
     public static final String ACTION_BACKUP = "backup";
     public static final String ACTION_IMPORT_BACKUP = "import_backup";
     public static final String ACTION_SYNC_NOW = "sync_now";
+    public static final String ACTION_SYNC_FROM_BACKUP = "sync_from_backup";
     public static final String ACTION_UNLINK_REMOTE = "unlink_remote";
     public static final String ACTION_DELETE_VAULT = "delete_vault";
 
@@ -73,6 +74,8 @@ public final class SettingsActivity extends AppCompatActivity {
                 returnAction(ACTION_IMPORT_BACKUP));
         findViewById(R.id.rowSyncNow).setOnClickListener(view ->
                 returnAction(ACTION_SYNC_NOW));
+        findViewById(R.id.rowSyncFromBackup).setOnClickListener(view ->
+                returnAction(ACTION_SYNC_FROM_BACKUP));
         findViewById(R.id.rowUnlinkRemote).setOnClickListener(view ->
                 returnAction(ACTION_UNLINK_REMOTE));
         findViewById(R.id.rowDeleteVault).setOnClickListener(view ->
@@ -82,6 +85,7 @@ public final class SettingsActivity extends AppCompatActivity {
         TextView remoteStatus = findViewById(R.id.remoteStatus);
         remoteStatus.setText(getIntent().getStringExtra(EXTRA_REMOTE_STATUS));
         findViewById(R.id.rowSyncNow).setVisibility(linked ? View.VISIBLE : View.GONE);
+        findViewById(R.id.rowSyncFromBackup).setVisibility(linked ? View.VISIBLE : View.GONE);
         findViewById(R.id.rowUnlinkRemote).setVisibility(linked ? View.VISIBLE : View.GONE);
         MaterialSwitch syncBackupSwitch = findViewById(R.id.switchSyncBackupOnOpen);
         if (!linked) {

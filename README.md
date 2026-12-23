@@ -26,6 +26,9 @@ hybrid encrypted vault.
 - Encrypted backup/export, passphrase+Recovery-QR import, and an optional
   user-selected encrypted backup location refreshed after each successful save. Optional
   on-open synchronization merges newer backup entries while retaining local-only entries.
+  A manual sync from the configured backup shows its modification date and size for
+  confirmation; matching local entries are replaced by backup entries even if older,
+  while local-only entries are retained and written back to the backup.
 - Folders, tags, favorites, TOTP, local password-health checks and auto-lock.
 - On-device OCR review and DocAligner-based document scanning with preset or automatic
   proportions; detected corners remain adjustable after capture. Clipboard timeout and
