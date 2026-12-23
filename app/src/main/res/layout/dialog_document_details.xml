@@ -41,4 +41,12 @@
             android:layout_height="wrap_content"
             android:text="@string/document_next_page" />
     </LinearLayout>
+    <TextView
+        android:id="@+id/documentSwipeHint"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="4dp"
+        android:text="@string/document_swipe_hint"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="?attr/colorOnSurfaceVariant" />
 </LinearLayout>

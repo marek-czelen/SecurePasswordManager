@@ -21,7 +21,8 @@ feature tiers. Every implemented feature is available without payment.
 | Local weak/reused password health | Implemented | Yes |
 | Android Autofill and Credential Manager password provider | Implemented | Yes |
 | Named JPG image entries in the common list | Implemented | Yes, within VLT3 limits |
-| Multi-page JPG document scans | Implemented | Yes; technical limits of 20 pages, 10 MiB per page and 60 MiB per document |
+| Multi-page JPG document scans | Implemented | Swipe or use buttons to navigate pages; technical limits of 20 pages, 10 MiB per page and 60 MiB per document |
+| Category list sorting | Implemented | Sort by name A–Z (default) or Z–A |
 | Manual encrypted export/import | Implemented | Yes |
 | User-selected automatic encrypted backup and synchronization | Implemented | Refreshes after successful saves; on-open sync and confirmed manual sync merge backup entries and retain local-only entries |
 | Recovery QR and passphrase QR printing/sharing | Implemented | Yes |

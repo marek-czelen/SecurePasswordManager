@@ -29,6 +29,8 @@ public final class ZoomableImageView extends AppCompatImageView {
     private float lastTouchX;
     private float lastTouchY;
     private boolean doubleTapZoomEnabled = true;
+    private HorizontalPageSwipe pageSwipe;
+    private boolean pageSwipeAllowed;
     private OnImageMatrixChangedListener imageMatrixChangedListener;
 
     public ZoomableImageView(Context context, @Nullable AttributeSet attrs) {
@@ -82,6 +84,11 @@ public final class ZoomableImageView extends AppCompatImageView {
         doubleTapZoomEnabled = enabled;
     }
 
+    void setPageSwipeActions(Runnable previous, Runnable next) {
+        pageSwipe = new HorizontalPageSwipe(getResources().getDisplayMetrics().density,
+                previous, next);
+    }
+
     void setOnImageMatrixChangedListener(OnImageMatrixChangedListener listener) {
         imageMatrixChangedListener = listener;
         notifyImageMatrixChanged();
@@ -95,6 +102,14 @@ public final class ZoomableImageView extends AppCompatImageView {
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        if (pageSwipe != null) {
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                pageSwipeAllowed = userScale <= 1.05f;
+            }
+            if (pageSwipeAllowed) {
+                pageSwipe.onTouchEvent(event);
+            }
+        }
         scaleDetector.onTouchEvent(event);
         gestureDetector.onTouchEvent(event);
         switch (event.getActionMasked()) {

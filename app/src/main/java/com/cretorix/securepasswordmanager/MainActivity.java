@@ -804,6 +804,10 @@ public final class MainActivity extends AppCompatActivity {
         setScreen(R.layout.screen_list);
         MaterialToolbar toolbar = findViewById(R.id.toolbar);
         toolbar.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == R.id.action_sort) {
+                showSortChooser();
+                return true;
+            }
             if (item.getItemId() == R.id.action_open_menu) {
                 showListMenu();
                 return true;
@@ -1502,12 +1506,28 @@ public final class MainActivity extends AppCompatActivity {
                 filtered.add(item);
             }
         }
+        VaultListSort.sort(filtered, Locale.getDefault(), AppSettings.sortDescending(this));
         adapter.submit(filtered);
         View empty = findViewById(R.id.emptyState);
         View recycler = findViewById(R.id.recycler);
         boolean isEmpty = filtered.isEmpty();
         empty.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
         recycler.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
+    }
+
+    private void showSortChooser() {
+        String[] options = {getString(R.string.sort_name_ascending),
+                getString(R.string.sort_name_descending)};
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.sort_title)
+                .setSingleChoiceItems(options, AppSettings.sortDescending(this) ? 1 : 0,
+                        (dialog, selected) -> {
+                            AppSettings.setSortDescending(this, selected == 1);
+                            renderList();
+                            dialog.dismiss();
+                        })
+                .setNegativeButton(R.string.action_cancel, null)
+                .show();
     }
 
     private void updateCategoryCounts() {
@@ -1804,6 +1824,15 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void enableDoubleTapFullscreen(ImageView preview) {
+        enablePreviewGestures(preview, () -> {
+            if (preview.getDrawable() instanceof BitmapDrawable) {
+                showFullscreenImage(((BitmapDrawable) preview.getDrawable()).getBitmap());
+            }
+        }, null);
+    }
+
+    private void enablePreviewGestures(ImageView preview, Runnable doubleTap,
+                                       HorizontalPageSwipe pageSwipe) {
         GestureDetector gestureDetector = new GestureDetector(this,
                 new GestureDetector.SimpleOnGestureListener() {
                     @Override
@@ -1813,16 +1842,16 @@ public final class MainActivity extends AppCompatActivity {
 
                     @Override
                     public boolean onDoubleTap(MotionEvent event) {
-                        if (preview.getDrawable() instanceof BitmapDrawable) {
-                            showFullscreenImage(
-                                    ((BitmapDrawable) preview.getDrawable()).getBitmap());
-                        }
+                        doubleTap.run();
                         return true;
                     }
                 });
         preview.setClickable(true);
         preview.setOnTouchListener((view, event) -> {
             gestureDetector.onTouchEvent(event);
+            if (pageSwipe != null) {
+                pageSwipe.onTouchEvent(event);
+            }
             return true;
         });
     }
@@ -1849,10 +1878,11 @@ public final class MainActivity extends AppCompatActivity {
     private void showDocumentDetails(VaultItem item) {
         View view = LayoutInflater.from(this).inflate(R.layout.dialog_document_details, null);
         ImageView image = view.findViewById(R.id.documentPagePreview);
-        enableDoubleTapFullscreen(image);
         TextView pageNumber = view.findViewById(R.id.documentPageNumber);
         MaterialButton previous = view.findViewById(R.id.documentPreviousPage);
         MaterialButton next = view.findViewById(R.id.documentNextPage);
+        view.findViewById(R.id.documentSwipeHint).setVisibility(
+                item.documentPageIds.size() > 1 ? View.VISIBLE : View.GONE);
         int[] pageIndex = {0};
         androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(this)
                 .setTitle(item.title)
@@ -1870,27 +1900,83 @@ public final class MainActivity extends AppCompatActivity {
                     pageIndex[0] + 1, item.documentPageIds.size()));
             previous.setEnabled(pageIndex[0] > 0);
             next.setEnabled(pageIndex[0] < item.documentPageIds.size() - 1);
+            image.setImageDrawable(null);
             loadDocumentPage(item, pageIndex[0], image, pageIndex, dialog);
         };
-        previous.setOnClickListener(v -> {
+        Runnable previousPage = () -> {
             if (pageIndex[0] > 0) {
                 pageIndex[0]--;
                 showPage.run();
             }
-        });
-        next.setOnClickListener(v -> {
+        };
+        Runnable nextPage = () -> {
+            if (pageIndex[0] < item.documentPageIds.size() - 1) {
+                pageIndex[0]++;
+                showPage.run();
+            }
+        };
+        previous.setOnClickListener(v -> previousPage.run());
+        next.setOnClickListener(v -> nextPage.run());
+        enablePreviewGestures(image, () -> {
+            if (image.getDrawable() instanceof BitmapDrawable) {
+                showFullscreenDocument(item, pageIndex, image, dialog, showPage);
+            }
+        }, new HorizontalPageSwipe(getResources().getDisplayMetrics().density,
+                previousPage, nextPage));
+        dialog.show();
+        showPage.run();
+    }
+
+    private void showFullscreenDocument(VaultItem item, int[] pageIndex, ImageView preview,
+                                        Dialog previewDialog, Runnable refreshPreview) {
+        Dialog dialog = new Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        View content = LayoutInflater.from(this).inflate(R.layout.dialog_image_fullscreen, null);
+        ZoomableImageView image = content.findViewById(R.id.fullscreenImage);
+        TextView counter = content.findViewById(R.id.fullscreenPageNumber);
+        int initialPage = pageIndex[0];
+        image.setImageBitmap(((BitmapDrawable) preview.getDrawable()).getBitmap());
+        counter.setVisibility(View.VISIBLE);
+        Runnable updateCounter = () -> counter.setText(getString(R.string.document_page_counter,
+                pageIndex[0] + 1, item.documentPageIds.size()));
+        Runnable showPage = () -> {
+            updateCounter.run();
+            image.clearImage();
+            loadDocumentPage(item, pageIndex[0], image, pageIndex, dialog);
+        };
+        image.setPageSwipeActions(() -> {
+            if (pageIndex[0] > 0) {
+                pageIndex[0]--;
+                showPage.run();
+            }
+        }, () -> {
             if (pageIndex[0] < item.documentPageIds.size() - 1) {
                 pageIndex[0]++;
                 showPage.run();
             }
         });
+        updateCounter.run();
+        content.findViewById(R.id.closeFullscreenImage).setOnClickListener(v -> dialog.dismiss());
+        dialog.setOnDismissListener(ignored -> {
+            if (pageIndex[0] != initialPage && previewDialog.isShowing() && unlocked) {
+                refreshPreview.run();
+            }
+        });
+        dialog.setContentView(content);
+        dialog.setCanceledOnTouchOutside(false);
         dialog.show();
-        showPage.run();
+        android.view.Window window = dialog.getWindow();
+        if (window != null) {
+            window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,
+                    WindowManager.LayoutParams.MATCH_PARENT);
+            window.setBackgroundDrawableResource(android.R.color.black);
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            WindowCompat.setDecorFitsSystemWindows(window, true);
+        }
     }
 
     private void loadDocumentPage(VaultItem item, int page, ImageView target,
                                  int[] selectedPage,
-                                 androidx.appcompat.app.AlertDialog dialog) {
+                                 Dialog dialog) {
         if (sessionDek == null) {
             toast(R.string.err_unlock);
             return;

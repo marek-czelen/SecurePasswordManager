@@ -9,6 +9,7 @@ final class AppSettings {
     private static final String AUTOLOCK_ENABLED = "autolock_enabled";
     private static final String LOCK_BACKGROUND = "lock_background";
     private static final String SYNC_BACKUP_ON_OPEN = "sync_backup_on_open";
+    private static final String SORT_DESCENDING = "sort_descending";
     private static final int DEFAULT_AUTOLOCK_MIN = 5;
 
     private AppSettings() { }
@@ -50,6 +51,14 @@ final class AppSettings {
 
     static void setSyncBackupOnOpen(Context context, boolean enabled) {
         preferences(context).edit().putBoolean(SYNC_BACKUP_ON_OPEN, enabled).apply();
+    }
+
+    static boolean sortDescending(Context context) {
+        return preferences(context).getBoolean(SORT_DESCENDING, false);
+    }
+
+    static void setSortDescending(Context context, boolean descending) {
+        preferences(context).edit().putBoolean(SORT_DESCENDING, descending).apply();
     }
 
     private static SharedPreferences preferences(Context context) {

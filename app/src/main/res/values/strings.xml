@@ -208,6 +208,10 @@
     <string name="document_page_counter">%1$d z %2$d</string>
     <string name="document_previous_page">Poprzednia</string>
     <string name="document_next_page">Następna</string>
+    <string name="sort_title">Sortowanie</string>
+    <string name="sort_name_ascending">Nazwa: A–Z</string>
+    <string name="sort_name_descending">Nazwa: Z–A</string>
+    <string name="document_swipe_hint">Przesuń w lewo lub w prawo, aby zmienić stronę</string>
     <plurals name="item_document_pages">
         <item quantity="one">Dokument · %1$d strona</item>
         <item quantity="few">Dokument · %1$d strony</item>

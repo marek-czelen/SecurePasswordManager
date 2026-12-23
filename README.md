@@ -18,7 +18,9 @@ hybrid encrypted vault.
 - Small bounded encrypted text block plus separately encrypted immutable image,
   thumbnail, document-page and file objects.
 - Password entries, files and images, and scanned documents are organized into separate
-  searchable categories. Media is loaded only when needed. All features are available
+  searchable categories, sorted by name (A–Z or Z–A). Multi-page documents support
+  swipe navigation in both the preview and full-screen view. Media is loaded only when
+  needed. All features are available
   for free, with no plan quotas, ads or in-app purchases; VLT3 technical limits still
   apply.
 - Copy-on-write saves with `manifest.current` as the commit point and
